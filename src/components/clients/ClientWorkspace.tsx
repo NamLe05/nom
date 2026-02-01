@@ -23,6 +23,7 @@ import {
   DollarSign,
   Shield,
   Clock,
+  Layers,
 } from 'lucide-react';
 import { Button } from '../ui';
 import { useClientStore } from '../../stores';
@@ -130,14 +131,18 @@ function createInitialEdges(): GraphEdge[] {
 }
 
 const DEFAULT_FOLDERS: DocFolder[] = [
-  { id: 'proposals', name: 'Proposals', files: [
-    { id: 'f1', name: 'Q4 Service Proposal.pdf', type: 'pdf', date: 'Jan 15, 2026' },
-    { id: 'f2', name: 'Pricing Breakdown.xlsx', type: 'xlsx', date: 'Jan 12, 2026' },
-  ]},
-  { id: 'transcripts', name: 'Meeting Transcripts', files: [
-    { id: 'f3', name: 'Discovery Call - Jan 8.md', type: 'md', date: 'Jan 8, 2026' },
-    { id: 'f4', name: 'Technical Review - Dec 20.md', type: 'md', date: 'Dec 20, 2025' },
-  ]},
+  {
+    id: 'proposals', name: 'Proposals', files: [
+      { id: 'f1', name: 'Q4 Service Proposal.pdf', type: 'pdf', date: 'Jan 15, 2026' },
+      { id: 'f2', name: 'Pricing Breakdown.xlsx', type: 'xlsx', date: 'Jan 12, 2026' },
+    ]
+  },
+  {
+    id: 'transcripts', name: 'Meeting Transcripts', files: [
+      { id: 'f3', name: 'Discovery Call - Jan 8.md', type: 'md', date: 'Jan 8, 2026' },
+      { id: 'f4', name: 'Technical Review - Dec 20.md', type: 'md', date: 'Dec 20, 2025' },
+    ]
+  },
   { id: 'contracts', name: 'Contracts', files: [] },
 ];
 
@@ -157,7 +162,17 @@ export function ClientWorkspace({ client, onNavigate }: ClientWorkspaceProps) {
 
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [viewMode, setViewMode] = useState<ViewMode>('graph');
-  const [isResearching, setIsResearching] = useState(false);
+  const [overlayOpen, setOverlayOpen] = useState(false);
+
+  useEffect(() => {
+    const cleanup = window.api?.onOverlayClosed?.(() => setOverlayOpen(false));
+    return () => { cleanup?.(); };
+  }, []);
+
+  const handleToggleOverlay = async () => {
+    const isNowOpen = await window.api?.toggleOverlay();
+    setOverlayOpen(isNowOpen ?? false);
+  };
 
   const bg = isDark ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.8)';
   const border = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)';
@@ -165,12 +180,6 @@ export function ClientWorkspace({ client, onNavigate }: ClientWorkspaceProps) {
     ? '0 2px 8px rgba(0,0,0,0.3), 0 1px 2px rgba(0,0,0,0.2)'
     : '0 2px 8px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04)';
 
-  const handleResearch = async () => {
-    if (!client.website) return;
-    setIsResearching(true);
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    setIsResearching(false);
-  };
 
   const handleTabClick = (tabId: TabType) => {
     if (tabId === 'chat') {
@@ -276,8 +285,17 @@ export function ClientWorkspace({ client, onNavigate }: ClientWorkspaceProps) {
               ))}
             </div>
           )}
-          <Button variant="ghost" onClick={handleResearch} loading={isResearching} icon={<Sparkles className="w-3.5 h-3.5" />} disabled={!client.website} size="sm">
-            Research
+          <Button
+            variant="ghost"
+            icon={<Layers className="w-3.5 h-3.5" />}
+            size="sm"
+            onClick={handleToggleOverlay}
+            style={overlayOpen ? {
+              backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
+              color: 'var(--color-text-primary)',
+            } : undefined}
+          >
+            {overlayOpen ? 'Close' : 'Overlay'}
           </Button>
           <Button variant="ghost" icon={<Calendar className="w-3.5 h-3.5" />} size="sm">
             Meeting

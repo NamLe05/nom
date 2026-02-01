@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, ipcMain, screen } from 'electron';
 import * as path from 'path';
 import {
   initializeDatabase,
@@ -28,6 +28,7 @@ const VITE_DEV_SERVER_URL = isDev ? 'http://localhost:5173' : undefined;
 const RENDERER_DIST = path.join(__dirname, '..', 'dist');
 
 let win: BrowserWindow | null;
+let overlayWin: BrowserWindow | null;
 
 function createWindow() {
   win = new BrowserWindow({
@@ -53,10 +54,97 @@ function createWindow() {
 }
 
 // ============================================
+// Overlay Window
+// ============================================
+
+function createOverlayWindow() {
+  if (overlayWin && !overlayWin.isDestroyed()) {
+    overlayWin.focus();
+    return;
+  }
+
+  // Position at bottom-right of the display where the main window is
+  const display = win
+    ? screen.getDisplayMatching(win.getBounds())
+    : screen.getPrimaryDisplay();
+  const { width: screenW, height: screenH } = display.workAreaSize;
+  const { x: screenX, y: screenY } = display.workArea;
+  const overlayW = 400;
+  const overlayH = 620;
+
+  overlayWin = new BrowserWindow({
+    width: overlayW,
+    height: overlayH,
+    x: screenX + screenW - overlayW - 20,
+    y: screenY + screenH - overlayH - 20,
+    minWidth: 320,
+    minHeight: 200,
+    frame: false,
+    alwaysOnTop: true,
+    resizable: true,
+    skipTaskbar: false,
+    titleBarStyle: 'default',
+    backgroundColor: '#141414',
+    hasShadow: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  if (VITE_DEV_SERVER_URL) {
+    overlayWin.loadURL(`${VITE_DEV_SERVER_URL}/overlay.html`);
+  } else {
+    overlayWin.loadFile(path.join(RENDERER_DIST, 'overlay.html'));
+  }
+
+  overlayWin.on('closed', () => {
+    overlayWin = null;
+    // Notify main window that overlay closed
+    if (win && !win.isDestroyed()) {
+      win.webContents.send('overlay:closed');
+    }
+  });
+}
+
+function closeOverlayWindow() {
+  if (overlayWin && !overlayWin.isDestroyed()) {
+    overlayWin.close();
+    overlayWin = null;
+  }
+}
+
+// ============================================
 // IPC Handlers
 // ============================================
 
 function setupIPCHandlers() {
+  // Overlay window handlers
+  ipcMain.handle('overlay:open', () => {
+    createOverlayWindow();
+    return true;
+  });
+
+  ipcMain.handle('overlay:close', () => {
+    closeOverlayWindow();
+    return true;
+  });
+
+  ipcMain.handle('overlay:toggle', () => {
+    if (overlayWin && !overlayWin.isDestroyed()) {
+      closeOverlayWindow();
+      return false;
+    } else {
+      createOverlayWindow();
+      return true;
+    }
+  });
+
+  ipcMain.handle('overlay:isOpen', () => {
+    return !!(overlayWin && !overlayWin.isDestroyed());
+  });
+
   // Company handlers
   ipcMain.handle('db:getCompany', async () => {
     try {
@@ -200,6 +288,7 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {
     app.quit();
     win = null;
+    overlayWin = null;
   }
 });
 

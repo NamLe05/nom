@@ -20,4 +20,13 @@ electron_1.contextBridge.exposeInMainWorld('api', {
     getDocuments: (clientId) => electron_1.ipcRenderer.invoke('db:getDocuments', clientId),
     saveDocument: (document) => electron_1.ipcRenderer.invoke('db:saveDocument', document),
     deleteDocument: (id) => electron_1.ipcRenderer.invoke('db:deleteDocument', id),
+    // Overlay window
+    openOverlay: () => electron_1.ipcRenderer.invoke('overlay:open'),
+    closeOverlay: () => electron_1.ipcRenderer.invoke('overlay:close'),
+    toggleOverlay: () => electron_1.ipcRenderer.invoke('overlay:toggle'),
+    isOverlayOpen: () => electron_1.ipcRenderer.invoke('overlay:isOpen'),
+    onOverlayClosed: (callback) => {
+        electron_1.ipcRenderer.on('overlay:closed', callback);
+        return () => { electron_1.ipcRenderer.removeListener('overlay:closed', callback); };
+    },
 });

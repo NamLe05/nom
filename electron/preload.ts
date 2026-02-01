@@ -22,4 +22,14 @@ contextBridge.exposeInMainWorld('api', {
   getDocuments: (clientId?: string) => ipcRenderer.invoke('db:getDocuments', clientId),
   saveDocument: (document: unknown) => ipcRenderer.invoke('db:saveDocument', document),
   deleteDocument: (id: string) => ipcRenderer.invoke('db:deleteDocument', id),
+
+  // Overlay window
+  openOverlay: () => ipcRenderer.invoke('overlay:open'),
+  closeOverlay: () => ipcRenderer.invoke('overlay:close'),
+  toggleOverlay: (): Promise<boolean> => ipcRenderer.invoke('overlay:toggle'),
+  isOverlayOpen: (): Promise<boolean> => ipcRenderer.invoke('overlay:isOpen'),
+  onOverlayClosed: (callback: () => void) => {
+    ipcRenderer.on('overlay:closed', callback);
+    return () => { ipcRenderer.removeListener('overlay:closed', callback); };
+  },
 });

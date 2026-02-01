@@ -142,6 +142,13 @@ export interface DatabaseAPI {
   getDocuments: (clientId?: string) => Promise<Document[]>;
   saveDocument: (document: Omit<Document, 'createdAt'>) => Promise<Document>;
   deleteDocument: (id: string) => Promise<void>;
+
+  // Overlay window
+  openOverlay: () => Promise<boolean>;
+  closeOverlay: () => Promise<boolean>;
+  toggleOverlay: () => Promise<boolean>;
+  isOverlayOpen: () => Promise<boolean>;
+  onOverlayClosed: (callback: () => void) => () => void;
 }
 
 // Extend Window interface for preload API

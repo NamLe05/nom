@@ -1,5 +1,7 @@
-import { Search, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Search, ChevronLeft, ChevronRight, Clock, Layers } from 'lucide-react';
 import type { ViewType } from '../../types';
+import { useThemeStore } from '../../stores';
 
 interface HeaderProps {
   currentView: ViewType;
@@ -21,6 +23,21 @@ export function Header({ currentView, clientName }: HeaderProps) {
     : viewTitles[currentView];
 
   const isHome = currentView === 'dashboard';
+  const isDark = useThemeStore((s) => s.theme) === 'dark';
+  const [overlayOpen, setOverlayOpen] = useState(false);
+
+  // Listen for overlay closed event from main process
+  useEffect(() => {
+    const cleanup = window.api?.onOverlayClosed?.(() => {
+      setOverlayOpen(false);
+    });
+    return () => { cleanup?.(); };
+  }, []);
+
+  const handleToggleOverlay = async () => {
+    const isNowOpen = await window.api?.toggleOverlay();
+    setOverlayOpen(isNowOpen ?? false);
+  };
 
   return (
     <header
@@ -35,7 +52,7 @@ export function Header({ currentView, clientName }: HeaderProps) {
       <div className="flex items-center gap-2 no-drag">
         {/* Navigation Buttons */}
         <div className="flex items-center gap-0.5">
-          <button 
+          <button
             className="p-1.5 rounded-md transition-colors hover:bg-hover disabled:opacity-30"
             style={{ color: 'var(--color-text-muted)' }}
             title="Go back"
@@ -43,7 +60,7 @@ export function Header({ currentView, clientName }: HeaderProps) {
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <button 
+          <button
             className="p-1.5 rounded-md transition-colors hover:bg-hover disabled:opacity-30"
             style={{ color: 'var(--color-text-muted)' }}
             title="Go forward"
@@ -54,7 +71,7 @@ export function Header({ currentView, clientName }: HeaderProps) {
         </div>
 
         {/* History Button */}
-        <button 
+        <button
           className="p-1.5 rounded-md transition-colors hover:bg-hover"
           style={{ color: 'var(--color-text-muted)' }}
           title="History"
@@ -65,7 +82,7 @@ export function Header({ currentView, clientName }: HeaderProps) {
         {/* Title (hidden on home) */}
         {!isHome && (
           <>
-            <div 
+            <div
               className="w-px h-4 mx-1"
               style={{ backgroundColor: 'var(--color-border-subtle)' }}
             />
@@ -79,8 +96,22 @@ export function Header({ currentView, clientName }: HeaderProps) {
         )}
       </div>
 
-      {/* Right: Search */}
-      <div className="no-drag">
+      {/* Right: Overlay Toggle + Search */}
+      <div className="flex items-center gap-2 no-drag">
+        <button
+          onClick={handleToggleOverlay}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-150"
+          style={{
+            backgroundColor: overlayOpen
+              ? isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'
+              : 'transparent',
+            color: overlayOpen ? 'var(--color-text-primary)' : 'var(--color-text-muted)',
+          }}
+          title={overlayOpen ? 'Close Overlay' : 'Open Overlay'}
+        >
+          <Layers className="w-3.5 h-3.5" />
+          <span>{overlayOpen ? 'Close' : 'Overlay'}</span>
+        </button>
         <div className="relative">
           <Search
             className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5"
